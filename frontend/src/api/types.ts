@@ -12,6 +12,7 @@ export interface TelescopeLayout {
   pixelSize: number;
   pixelGroupSize: number | null;
   pixelShape: "circle" | "hexagon" | "square";
+  heatmapMode: "linear" | "logarithmic";
 }
 
 export type Channel = string;

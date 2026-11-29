@@ -14,6 +14,10 @@ import {
 
 const DEFAULT_TRANSFORM: Transform = { x: 0, y: 0, scale: 1 };
 
+// Pixels of pointer movement before a press turns into a pan. A smaller
+// movement is treated as a click, so pixel selection keeps working.
+const DRAG_THRESHOLD = 3;
+
 export interface PanZoom {
   svgRef: RefObject<SVGSVGElement | null>;
   setPixelsRef: (el: SVGGElement | null) => void;
@@ -22,6 +26,7 @@ export interface PanZoom {
   handlePointerMove: (e: ReactPointerEvent<SVGSVGElement>) => void;
   handlePointerUp: (e: ReactPointerEvent<SVGSVGElement>) => void;
   handleReset: () => void;
+  wasPanningRef: RefObject<boolean>;
 }
 
 /**
@@ -34,7 +39,14 @@ export const usePanZoom = (
   const pixelsRef = useRef<SVGGElement | null>(null);
   const initialRef = useRef<Transform>(initialTransform);
   const transformRef = useRef<Transform>({ ...initialTransform });
-  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const dragRef = useRef<{
+    startClientX: number;
+    startClientY: number;
+    lastX: number;
+    lastY: number;
+    panning: boolean;
+  } | null>(null);
+  const wasPanningRef = useRef(false);
 
   const applyTransform = () => {
     const el = pixelsRef.current;
@@ -68,8 +80,14 @@ export const usePanZoom = (
     const anchor = eventToSvgPoint(e);
     if (!anchor) return;
 
-    svgRef.current?.setPointerCapture(e.pointerId);
-    dragRef.current = { x: anchor.x, y: anchor.y };
+    wasPanningRef.current = false;
+    dragRef.current = {
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      lastX: anchor.x,
+      lastY: anchor.y,
+      panning: false,
+    };
   };
 
   const handlePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
@@ -79,18 +97,34 @@ export const usePanZoom = (
     const point = eventToSvgPoint(e);
     if (!point) return;
 
-    const dx = point.x - drag.x;
-    const dy = point.y - drag.y;
-    dragRef.current = { x: point.x, y: point.y };
+    if (!drag.panning) {
+      const dxScreen = e.clientX - drag.startClientX;
+      const dyScreen = e.clientY - drag.startClientY;
+      if (Math.hypot(dxScreen, dyScreen) < DRAG_THRESHOLD) {
+        return;
+      }
+
+      drag.panning = true;
+      wasPanningRef.current = true;
+      // Capture only once the gesture is clearly a pan, so a plain click
+      // still targets the pixel element.
+      svgRef.current?.setPointerCapture(e.pointerId);
+    }
+
+    const dx = point.x - drag.lastX;
+    const dy = point.y - drag.lastY;
+    drag.lastX = point.x;
+    drag.lastY = point.y;
     transformRef.current = panBy(transformRef.current, dx, dy);
     applyTransform();
   };
 
   const handlePointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current;
     dragRef.current = null;
 
     const svg = svgRef.current;
-    if (svg?.hasPointerCapture(e.pointerId)) {
+    if (drag?.panning && svg?.hasPointerCapture(e.pointerId)) {
       svg.releasePointerCapture(e.pointerId);
     }
   };
@@ -108,5 +142,6 @@ export const usePanZoom = (
     handlePointerMove,
     handlePointerUp,
     handleReset,
+    wasPanningRef,
   };
 };

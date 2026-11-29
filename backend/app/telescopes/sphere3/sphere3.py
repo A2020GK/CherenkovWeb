@@ -18,23 +18,30 @@ from .. import (
     safe_event_path,
 )
 
+PIXELS_PER_GROUP = 7
+
 
 class SphereEvent(ParsedEvent):
     def __init__(self, frame: pd.DataFrame):
         self._frame = frame
 
     def event(self) -> EventData:
-        data: EventData = self._frame.to_numpy(dtype=float).T[:, None, :].tolist()
+        # Event columns are per module, while the frontend works with pixels.
+        # Duplicate every module column so each pixel of a group gets its data.
+        array = self._frame.to_numpy(dtype=float)
+        indices = [column for column in range(array.shape[1]) for _ in range(PIXELS_PER_GROUP)]
+        data: EventData = array[:, indices].T[:, None, :].tolist()
         return data
 
     def compute_summary(self) -> EventSummary:
         summary: EventSummary = self._frame.abs().max(axis=0).tolist()
-        return summary
+        return [value for value in summary for _ in range(PIXELS_PER_GROUP)]
 
     def waveform(self, pixel: int) -> EventWaveform:
-        if pixel < 0:
+        group = pixel // PIXELS_PER_GROUP
+        if pixel < 0 or group >= self._frame.shape[1]:
             raise IndexError(pixel)
-        waveform: EventWaveform = [self._frame.iloc[:, pixel].tolist()]
+        waveform: EventWaveform = [self._frame.iloc[:, group].tolist()]
         return waveform
 
 
@@ -54,9 +61,9 @@ class Sphere3Telescope(Telescope):
         pixel_groups = []
 
         for index, row in coords.iterrows():
-            group_index = index // 7
+            group_index = index // PIXELS_PER_GROUP
 
-            if index % 7 == 0:
+            if index % PIXELS_PER_GROUP == 0:
                 pixel_groups.append(
                     PixelGroup(
                         name=f"{group_index + 1}",
@@ -79,6 +86,7 @@ class Sphere3Telescope(Telescope):
             pixels=pixels,
             pixel_size=5,
             pixel_shape="circle",
+            heatmap_mode="logarithmic",
         )
 
     @property

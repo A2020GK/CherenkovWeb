@@ -15,11 +15,15 @@ export const Pixel = ({
   size,
   pixelData,
   fill,
+  selected,
+  onClick,
 }: {
   shape: TelescopeLayout["pixelShape"];
   size: TelescopeLayout["pixelSize"];
   pixelData: PixelData;
   fill: string;
+  selected: boolean;
+  onClick: () => void;
 }) => {
   const renderShape = () => {
     switch (shape) {
@@ -56,7 +60,7 @@ export const Pixel = ({
   };
 
   return (
-    <g>
+    <g className={selected ? "selected" : undefined} onClick={onClick}>
       {renderShape()}
       <text
         x={pixelData.x}

@@ -1,18 +1,24 @@
 import { getTelescopeLayout } from "../../api/telescope";
-import { getEventData } from "../../api/event";
+import { getEventData, getEventSummary } from "../../api/event";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { usePanZoom } from "./usePanZoom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCrosshairs } from "@fortawesome/free-solid-svg-icons";
 import { Pixel } from "./Pixel";
 import { Loading } from "../Loading";
+import { buildHeatmapFills } from "./heatmap";
 
 export const TelescopeLayout = ({
   telescope,
   eventName,
+  selectedPixels,
+  onPixelClick,
 }: {
   telescope: string | null;
   eventName: string | null;
+  selectedPixels: number[];
+  onPixelClick: (index: number) => void;
 }) => {
   const {
     svgRef,
@@ -22,6 +28,7 @@ export const TelescopeLayout = ({
     handlePointerMove,
     handlePointerUp,
     handleReset,
+    wasPanningRef,
   } = usePanZoom();
 
   const defaultPixelFill = window
@@ -38,13 +45,34 @@ export const TelescopeLayout = ({
       gcTime: 0,
     });
 
-  const { data: eventData, isLoading: isEventDataLoading } = useQuery({
+  const { data: eventSummary } = useQuery({
+    enabled: !!telescope && !!eventName,
+    queryKey: ["eventSummary", telescope, eventName],
+    queryFn: async () => await getEventSummary(telescope!, eventName!),
+    staleTime: "static",
+    gcTime: 0,
+  });
+
+  // Fetch the full event in parallel. Plot reads it from the same cache entry
+  // when a pixel is selected, so the request is not duplicated.
+  useQuery({
     enabled: !!telescope && !!eventName,
     queryKey: ["event", telescope, eventName],
     queryFn: async () => await getEventData(telescope!, eventName!),
     staleTime: "static",
     gcTime: 0,
   });
+
+  const heatmapFills = useMemo(() => {
+    const pixels = telescopeLayout?.pixels;
+    if (!telescopeLayout || !eventSummary || !pixels?.length) {
+      return null;
+    }
+    if (eventSummary.length !== pixels.length) {
+      return null;
+    }
+    return buildHeatmapFills(eventSummary, telescopeLayout.heatmapMode);
+  }, [eventSummary, telescopeLayout]);
 
   if (isTelescopeLayoutLoading) {
     return (
@@ -89,7 +117,13 @@ export const TelescopeLayout = ({
                 shape={telescopeLayout.pixelShape}
                 size={pixelSize}
                 pixelData={pixel}
-                fill={defaultPixelFill}
+                fill={heatmapFills?.[index] ?? defaultPixelFill}
+                selected={selectedPixels.includes(index)}
+                onClick={() => {
+                  if (!wasPanningRef.current) {
+                    onPixelClick(index);
+                  }
+                }}
                 key={index}
               />
             );

@@ -3,9 +3,10 @@ import { Header } from "./components/Header";
 import { useQuery } from "@tanstack/react-query";
 import { getTelescopes } from "./api/telescope";
 import { TelescopeLayout } from "./components/TelescopeLayout";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { EventList } from "./components/EventList";
+import { Plot } from "./components/Plot";
 
 export const App = () => {
   const { data } = useQuery({
@@ -23,6 +24,41 @@ export const App = () => {
     "event",
     null,
   );
+
+  // Pixel indices only make sense within a single telescope's layout, so the
+  // stack is stored together with the telescope it belongs to
+  const [selectedPixels, setSelectedPixels] = useState<{
+    telescope: string | null;
+    indices: number[];
+  } | null>(null);
+
+  const activePixels =
+    selectedPixels?.telescope === telescope ? selectedPixels.indices : [];
+
+  const plotsRef = useRef<HTMLDivElement>(null);
+
+  const handlePixelClick = (index: number) => {
+    setSelectedPixels((current) => {
+      const indices = current?.telescope === telescope ? current.indices : [];
+      
+      return {
+        telescope,
+        indices: [index, ...indices.filter((item) => item !== index)],
+      };
+    });
+    // New plots are prepended, so make sure the top of the stack is visible.
+    requestAnimationFrame(() => plotsRef.current?.scrollTo({ top: 0 }));
+  };
+
+  const handlePlotClose = (index: number) => {
+    setSelectedPixels((current) => {
+      if (current?.telescope !== telescope) return current;
+      return {
+        ...current,
+        indices: current.indices.filter((item) => item !== index),
+      };
+    });
+  };
 
   // Auto-select the first telescope if none is selected, or if the selected one is no longer available
   useEffect(() => {
@@ -59,12 +95,46 @@ export const App = () => {
 
           <Separator className="panel-separator" />
 
-          <Panel className="panel">
+          <Panel
+            className="panel"
+            collapsible
+            minSize={100}
+          >
             <TelescopeLayout
               telescope={telescope}
               eventName={eventName}
+              selectedPixels={activePixels}
+              onPixelClick={handlePixelClick}
               key={telescope}
             />
+          </Panel>
+
+          <Separator className="panel-separator" />
+
+          <Panel
+            className="panel"
+            collapsible
+            minSize={250}
+          >
+            <div className="plots" ref={plotsRef}>
+              {activePixels.length === 0 ? (
+                <Plot
+                  telescope={telescope}
+                  eventName={eventName}
+                  pixelIndex={null}
+                />
+              ) : (
+                activePixels.map((index) => (
+                  <Plot
+                    key={index}
+                    telescope={telescope}
+                    eventName={eventName}
+                    pixelIndex={index}
+                    onClose={() => handlePlotClose(index)}
+                  />
+                ))
+              )}
+            </div>
           </Panel>
         </Group>
       </main>

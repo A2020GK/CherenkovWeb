@@ -71,6 +71,7 @@ class TelescopeLayout(BaseSchema):
     pixel_size: float | None = None
     pixel_group_size: float | None = None
     pixel_shape: Literal["circle", "hexagon", "square"]
+    heatmap_mode: Literal["linear", "logarithmic"] = "linear"
 
 
 class PixelGroup(BaseSchema):
