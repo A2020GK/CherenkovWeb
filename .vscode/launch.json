@@ -10,7 +10,9 @@
             "request": "launch",
             "module": "fastapi",
             "args": [
-                "dev"
+                "dev",
+                "--host",
+                "0.0.0.0"
             ],
             "cwd": "${workspaceFolder}/backend"
         },
@@ -21,7 +23,9 @@
             "runtimeArgs": [
                 "vite",
                 "--port",
-                "4000"
+                "4000",
+                "--host",
+                "0.0.0.0"
             ],
             "cwd": "${workspaceFolder}/frontend",
             "type": "node",
