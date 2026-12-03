@@ -30,7 +30,7 @@
             "cwd": "${workspaceFolder}/frontend",
             "type": "node",
             "serverReadyAction": {
-                "action": "debugWithEdge",
+                "action": "debugWithChrome",
                 "killOnServerStop": true,
                 "pattern": "Local:\\s+http://localhost:([0-9]+)",
                 "uriFormat": "http://localhost:%s",

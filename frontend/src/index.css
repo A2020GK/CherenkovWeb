@@ -318,7 +318,6 @@ main {
   flex-direction: column;
 }
 
-
 .plot-close {
   position: absolute;
   top: 8px;
@@ -377,13 +376,18 @@ main {
   height: 100%;
   box-sizing: border-box;
   display: flex;
-  align-items: center;
   flex-direction: column;
 }
 
 .event-list ul {
   list-style: none;
   padding: 0;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .event-list li {
   box-sizing: border-box;
@@ -400,4 +404,33 @@ main {
 }
 .event-list li.selected button {
   border: 1px solid var(--pixel-hover);
+}
+
+.event-list h1 {
+  text-align: center;
+}
+
+.event-list-controls {
+  flex-shrink: 0;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  border-top: 1px solid var(--dropdown-border);
+}
+.event-list-controls button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 4px 8px;
+  background-color: transparent;
+  border: 1px solid var(--dropdown-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+.event-list-controls button:hover {
+  color: var(--pixel-hover);
+  background-color: rgba(0, 0, 0, 0.08);
 }
