@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -23,10 +23,19 @@ export const EventList = ({
     queryFn: async () => await getEventList(telescope!),
   });
 
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const events = query
+    ? data?.filter((event) => event.name.toLowerCase().includes(query))
+    : data;
+
   const switchEvent = (offset: number) => {
-    if (!data?.length || !eventName) return;
-    const index = data.findIndex((event) => event.name === eventName);
-    const target = index === -1 ? null : data[index + offset];
+    if (!events?.length) return;
+    const index = events.findIndex((event) => event.name === eventName);
+    const target =
+      index === -1
+        ? events[offset > 0 ? 0 : events.length - 1]
+        : events[index + offset];
     if (target) setEventName(target.name);
   };
 
@@ -34,6 +43,15 @@ export const EventList = ({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (event.key === "ArrowLeft") switchEventOnKey(-1);
       else if (event.key === "ArrowRight") switchEventOnKey(1);
     };
@@ -44,6 +62,14 @@ export const EventList = ({
   return (
     <div className="event-list">
       <h1>События</h1>
+      <div className="event-list-search">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Поиск событий"
+        />
+      </div>
       {isLoading && (
         <div className="panel-message">
           <Loading />
@@ -55,9 +81,12 @@ export const EventList = ({
       {!isLoading && data?.length === 0 && (
         <div className="panel-message">Нет событий</div>
       )}
-      {!isLoading && data && data.length > 0 && (
+      {!isLoading && data && data.length > 0 && events?.length === 0 && (
+        <div className="panel-message">Ничего не найдено</div>
+      )}
+      {!isLoading && events && events.length > 0 && (
         <ul>
-          {data.map((event) => (
+          {events.map((event) => (
             <li
               key={event.name}
               className={event.name === eventName ? "selected" : undefined}

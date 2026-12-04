@@ -67,6 +67,6 @@ class Sphere2Telescope(Telescope):
     def event_list(self) -> list[Event]:
         return [Event(name=name, timestamp=0.0) for name in os.listdir(DATA_DIR / "SPHERE2")]
 
-    def parse_event(self, name: str) -> ParsedEvent:
+    def parse_event(self, name: str) -> SphereEvent:
         path = safe_event_path(DATA_DIR / "SPHERE2", name)
         return SphereEvent(pd.read_csv(path, dtype=float))

@@ -410,6 +410,33 @@ main {
   text-align: center;
 }
 
+.event-list-search {
+  flex-shrink: 0;
+  display: flex;
+  padding: 8px;
+  border-bottom: 1px solid var(--dropdown-border);
+}
+.event-list-search input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--dropdown-color);
+  background-color: var(--dropdown-bg);
+  border: 1px solid var(--dropdown-border);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 120ms ease;
+}
+.event-list-search input:focus {
+  border-color: var(--pixel-hover);
+}
+.event-list-search input::placeholder {
+  color: var(--dropdown-color);
+  opacity: 0.5;
+}
+
 .event-list-controls {
   flex-shrink: 0;
   display: flex;
