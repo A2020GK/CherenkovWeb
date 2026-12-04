@@ -40,7 +40,7 @@ export const App = () => {
   const handlePixelClick = (index: number) => {
     setSelectedPixels((current) => {
       const indices = current?.telescope === telescope ? current.indices : [];
-      
+
       return {
         telescope,
         indices: [index, ...indices.filter((item) => item !== index)],
@@ -95,11 +95,7 @@ export const App = () => {
 
           <Separator className="panel-separator" />
 
-          <Panel
-            className="panel"
-            collapsible
-            minSize={100}
-          >
+          <Panel className="panel" collapsible minSize={100}>
             <TelescopeLayout
               telescope={telescope}
               eventName={eventName}
@@ -111,11 +107,7 @@ export const App = () => {
 
           <Separator className="panel-separator" />
 
-          <Panel
-            className="panel"
-            collapsible
-            minSize={250}
-          >
+          <Panel className="panel" collapsible minSize={250}>
             <div className="plots" ref={plotsRef}>
               {activePixels.length === 0 ? (
                 <Plot

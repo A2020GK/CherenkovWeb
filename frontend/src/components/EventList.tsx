@@ -18,7 +18,7 @@ export const EventList = ({
   eventName: string | null;
   setEventName: (name: string | null) => void;
 }) => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["eventList"],
     queryFn: async () => await getEventList(telescope!),
   });
@@ -29,7 +29,7 @@ export const EventList = ({
     const target = index === -1 ? null : data[index + offset];
     if (target) setEventName(target.name);
   };
-  
+
   const switchEventOnKey = useEffectEvent(switchEvent);
 
   useEffect(() => {
@@ -48,6 +48,9 @@ export const EventList = ({
         <div className="panel-message">
           <Loading />
         </div>
+      )}
+      {isError && (
+        <div className="panel-message">Ошибка при загрузке событий</div>
       )}
       {!isLoading && data?.length === 0 && (
         <div className="panel-message">Нет событий</div>
